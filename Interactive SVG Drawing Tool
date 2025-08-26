@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>SVG Drawing Tool</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #eef6f9;
+      font-family: Arial, sans-serif;
+    }
+    .container {
+      width: 560px;
+      background: #fff;
+      border: 2px solid #4CAF50;
+      border-radius: 10px;
+      padding: 18px;
+      box-shadow: 0 6px 14px rgba(0,0,0,0.08);
+    }
+    h3 {
+      margin: 0 0 14px;
+      text-align: center;
+      color: #4CAF50;
+    }
+    .toolbar {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 12px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+    .toolbar > * {
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      background: #f7fbfc;
+      font-size: 14px;
+    }
+    button {
+      cursor: pointer;
+      border-color: #4CAF50;
+    }
+    button:hover { filter: brightness(0.98); }
+    .board-wrap {
+      border: 2px solid #bbb;
+      border-radius: 8px;
+      background: #fafefe;
+      overflow: hidden;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: 360px;
+      cursor: crosshair;
+      user-select: none;
+      touch-action: none;
+    }
+    .hint {
+      text-align: center;
+      color: #666;
+      font-size: 13px;
+      margin-top: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h3>SVG Drawing Tool</h3>
+
+    <div class="toolbar">
+      <label>Stroke:
+        <input type="color" id="color" value="#2b7cff">
+      </label>
+      <label>Width:
+        <input type="number" id="width" value="3" min="1" max="20" style="width:60px">
+      </label>
+      <button id="clearBtn">Clear</button>
+    </div>
+
+    <div class="board-wrap">
+      <svg id="board" viewBox="0 0 800 500" preserveAspectRatio="none" aria-label="Drawing board"></svg>
+    </div>
+
+    <div class="hint">Click and drag to draw. Release to finish a stroke.</div>
+  </div>
+
+  <script>
+    const svg = document.getElementById('board');
+    const colorPicker = document.getElementById('color');
+    const widthInput = document.getElementById('width');
+    const clearBtn = document.getElementById('clearBtn');
+
+    let isDrawing = false;
+    let currentLine = null;
+
+    function getSVGPoint(evt) {
+      const pt = svg.createSVGPoint();
+      const clientX = evt.touches ? evt.touches[0].clientX : evt.clientX;
+      const clientY = evt.touches ? evt.touches[0].clientY : evt.clientY;
+      pt.x = clientX;
+      pt.y = clientY;
+      return pt.matrixTransform(svg.getScreenCTM().inverse());
+    }
+
+    function startDraw(evt) {
+      isDrawing = true;
+      const p = getSVGPoint(evt);
+      currentLine = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
+      currentLine.setAttribute('fill', 'none');
+      currentLine.setAttribute('stroke', colorPicker.value);
+      currentLine.setAttribute('stroke-width', widthInput.value);
+      currentLine.setAttribute('stroke-linecap', 'round');
+      currentLine.setAttribute('stroke-linejoin', 'round');
+      currentLine.setAttribute('points', `${p.x},${p.y}`);
+      svg.appendChild(currentLine);
+      evt.preventDefault();
+    }
+
+    function draw(evt) {
+      if (!isDrawing || !currentLine) return;
+      const p = getSVGPoint(evt);
+      const points = currentLine.getAttribute('points');
+      currentLine.setAttribute('points', points + ` ${p.x},${p.y}`);
+      evt.preventDefault();
+    }
+
+    function endDraw() {
+      isDrawing = false;
+      currentLine = null;
+    }
+
+    svg.addEventListener('mousedown', startDraw);
+    svg.addEventListener('mousemove', draw);
+    window.addEventListener('mouseup', endDraw);
+
+    svg.addEventListener('touchstart', startDraw, { passive: false });
+    svg.addEventListener('touchmove', draw, { passive: false });
+    window.addEventListener('touchend', endDraw);
+
+    clearBtn.addEventListener('click', () => {
+      while (svg.firstChild) svg.removeChild(svg.firstChild);
+    });
+  </script>
+</body>
+</html>
